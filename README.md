@@ -1,3 +1,14 @@
+WHEN MAKING CHANGES USE A NEW BRANCH TO MAKE CHANGES AND MERGE TO MAIN BRANCH AFTER CANGES WORK FOR WVWEYO
+
+git checkout -b "new brancH name"
+
+merge to main in the github repo website https://github.com/spyderkavin/CSE30-final
+
+
+
+
+
+
 Instructions for adding steam plug
 
 

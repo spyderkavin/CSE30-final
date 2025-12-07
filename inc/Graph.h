@@ -9,6 +9,9 @@
 #include <cstddef>
 #include <ostream>
 #include <string>
+#include <fstream>
+#include <sstream>
+#include <iostream>
 
 struct Edge;
 
@@ -16,30 +19,31 @@ struct Vertex {
     std::string data;
     ArrayList<Edge *> edgeList;
 
+    Vertex() {}
     Vertex(std::string data) { this->data = data; }
 };
 
 inline std::ostream &operator<<(std::ostream &os, Vertex *v) {
     os << v->data;
-
     return os;
 }
 
 struct Edge {
     Vertex *from;
     Vertex *to;
-    int weight;
+    int time; // number of hours (or unit)
+    int cost; // cost in dollars (or unit)
 
-    Edge(Vertex *from, Vertex *to, int weight) {
+    Edge(Vertex *from, Vertex *to, int time, int cost) {
         this->from = from;
         this->to = to;
-        this->weight = weight;
+        this->time = time;
+        this->cost = cost;
     }
 };
 
 inline std::ostream &operator<<(std::ostream &os, Edge *e) {
-    os << "(" << e->from << ", " << e->to << ") - " << e->weight;
-
+    os << "(" << e->from << ", " << e->to << ") - time:" << e->time << " cost:" << e->cost;
     return os;
 }
 
@@ -47,22 +51,26 @@ struct Waypoint {
     Waypoint *parent;
     Vertex *vertex;
     ArrayList<Waypoint *> children;
-    int partialCost;
-    int weight;
+    int partialCost; // accumulated metric (cost/time/steps depending)
+    int lastTime;    // last edge time
+    int lastCost;    // last edge cost
 
     Waypoint(Vertex *v) {
         parent = nullptr;
         vertex = v;
-        weight = 0;
         partialCost = 0;
+        lastTime = 0;
+        lastCost = 0;
     }
 
     void expand() {
         for (int i = 0; i < vertex->edgeList.size(); i++) {
-            Waypoint *temp = new Waypoint(vertex->edgeList[i]->to);
+            Edge *e = vertex->edgeList[i];
+            Waypoint *temp = new Waypoint(e->to);
             temp->parent = this;
-            temp->weight = vertex->edgeList[i]->weight;
-            temp->partialCost = partialCost + vertex->edgeList[i]->weight;
+            temp->lastTime = e->time;
+            temp->lastCost = e->cost;
+            // partialCost not set here; algorithm will set appropriately after expand usage
             children.append(temp);
         }
     }
@@ -73,263 +81,200 @@ inline std::ostream &operator<<(std::ostream &os, Waypoint *wp) {
     if (wp->parent != nullptr) {
         p = wp->parent->vertex->data;
     }
-
     os << p << " -> " << wp->vertex->data;
-
     return os;
 }
 
 struct Graph {
     ArrayList<Vertex *> vertices;
 
+    Graph() {}
+
     void addVertex(Vertex *v) { vertices.append(v); }
 
-    void addEdge(Vertex *x, Vertex *y, int w) {
-        x->edgeList.append(new Edge(x, y, w));
-        y->edgeList.append(new Edge(y, x, w));
+    // undirected edge using time and cost
+    void addEdge(Vertex *x, Vertex *y, int time, int cost) {
+        x->edgeList.append(new Edge(x, y, time, cost));
+        y->edgeList.append(new Edge(y, x, time, cost));
     }
 
-    void addDirectedEdge(Vertex *x, Vertex *y, int w) {
-        x->edgeList.append(new Edge(x, y, w));
+    void addDirectedEdge(Vertex *x, Vertex *y, int time, int cost) {
+        x->edgeList.append(new Edge(x, y, time, cost));
     }
 
-    Waypoint *bfs(Vertex *start, Vertex *destination) {
-        std::cout << "Running Breadth-First Search" << std::endl;
-        Queue<Waypoint *> frontier;
-        HashTable<std::string> seen;
-
-        Waypoint *first = new Waypoint(start);
-
-        frontier.enqueue(first);
-        seen.insert(first->vertex->data);
-
-        Waypoint *result = nullptr;
-
-        while (!frontier.isEmpty()) {
-            result = frontier.dequeue();
-
-            if (result->vertex == destination) {
-                return result;
-            }
-
-            result->expand();
-            // Get the neighbors of the current vertex
-            // that we are on...
-
-            // The neighbors are stored in the result->children array
-            std::cout << std::endl
-                      << "Expanding " << result->vertex->data << std::endl;
-
-            for (int i = 0; i < result->children.size(); i++) {
-                // For every child of the result node
-                // If we have not seen it
-                // We add it to the frontier (as a queue)
-                // We mark it as seen
-                if (!seen.search(result->children[i]->vertex->data)) {
-                    std::cout << "Adding " << result->children[i]->vertex->data
-                              << std::endl;
-                    frontier.enqueue(result->children[i]);
-                    seen.insert(result->children[i]->vertex->data);
-                }
-            }
-
-            std::cout << std::endl << "Frontier" << std::endl;
-
-            Link<Waypoint *> *temp = frontier.list.front;
-            while (temp != nullptr) {
-                std::cout << "(" << temp->data->vertex->data << ","
-                          << temp->data->partialCost << ")";
-                temp = temp->next;
-
-                if (temp != nullptr) {
-                    std::cout << ", ";
-                } else {
-                    std::cout << std::endl;
-                }
-            }
-            std::cout << std::endl;
+    // Helper: get by name
+    Vertex* getVertexByName(const std::string &name) {
+        for (int i = 0; i < vertices.size(); i++) {
+            if (vertices[i]->data == name) return vertices[i];
         }
-
         return nullptr;
     }
 
-    Waypoint *dfs(Vertex *start, Vertex *destination) {
-        std::cout << "Running Depth-First Search" << std::endl;
-
-        Stack<Waypoint *> frontier;
-        HashTable<std::string> seen;
-
-        Waypoint *first = new Waypoint(start);
-
-        frontier.push(first);
-        seen.insert(first->vertex->data);
-
-        Waypoint *result = nullptr;
-
-        while (!frontier.isEmpty()) {
-            result = frontier.pop();
-
-            if (result->vertex == destination) {
-                return result;
-            }
-
-            result->expand();
-
-            std::cout << std::endl
-                      << "Expanding " << result->vertex->data << std::endl;
-
-            for (int i = 0; i < result->children.size(); i++) {
-                if (!seen.search(result->children[i]->vertex->data)) {
-                    std::cout << "Adding " << result->children[i]->vertex->data
-                              << std::endl;
-                    frontier.push(result->children[i]);
-                    seen.insert(result->children[i]->vertex->data);
-                }
-            }
-
-            std::cout << std::endl << "Frontier" << std::endl;
-
-            Link<Waypoint *> *temp = frontier.front;
-            while (temp != nullptr) {
-                std::cout << "(" << temp->data->vertex->data << ","
-                          << temp->data->partialCost << ")";
-                temp = temp->next;
-
-                if (temp != nullptr) {
-                    std::cout << ", ";
-                } else {
-                    std::cout << std::endl;
-                }
-            }
-            std::cout << std::endl;
+    // Helper: load vertices (one name per line)
+    bool loadVerticesCSV(const std::string &filename) {
+        std::fstream file(filename, std::ios::in);
+        if (!file.is_open()) return false;
+        std::string line;
+        while (std::getline(file, line)) {
+            if (line.size() == 0) continue;
+            // trim whitespace (simple)
+            while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
+            vertices.append(new Vertex(line));
         }
-
-        return nullptr;
+        file.close();
+        return true;
     }
 
-    Waypoint *ucs(Vertex *start, Vertex *destination) {
-        std::cout << "Running Uniform Cost Search" << std::endl;
+    // Helper: load edges CSV with format: fromIndex,toIndex,time,cost
+    bool loadEdgesCSV(const std::string &filename) {
+        std::fstream file(filename, std::ios::in);
+        if (!file.is_open()) return false;
+        std::string line;
+        while (std::getline(file, line)) {
+            if (line.size() == 0) continue;
+            std::stringstream ss(line);
+            int a, b, t, c;
+            char comma;
+            if (!(ss >> a)) continue;
+            if (!(ss >> comma)) continue;
+            if (!(ss >> b)) continue;
+            if (!(ss >> comma)) continue;
+            if (!(ss >> t)) continue;
+            if (!(ss >> comma)) continue;
+            if (!(ss >> c)) continue;
+            if (a < 0 || b < 0 || a >= vertices.size() || b >= vertices.size()) continue;
+            addEdge(vertices[a], vertices[b], t, c);
+        }
+        file.close();
+        return true;
+    }
 
-        // Should be a priority queue
-        ArrayList<Waypoint *> frontier;
+    // Reconstruct Waypoint chain to vector-like ArrayList<Vertex*>
+    ArrayList<Vertex*> reconstructPath(Waypoint *end) {
+        ArrayList<Vertex*> path;
+        if (!end) return path;
+        Waypoint *cur = end;
+        // path builds from destination back to source; we'll prepend to get correct order
+        ArrayList<Vertex*> reversed;
+        while (cur != nullptr) {
+            reversed.append(cur->vertex);
+            cur = cur->parent;
+        }
+        // reversed currently destination->...->start, so add in reverse
+        for (int i = reversed.size() - 1; i >= 0; i--) {
+            path.append(reversed[i]);
+        }
+        return path;
+    }
+
+    // Dijkstra: metricSelector = 0 => cost, 1 => time
+    Waypoint* dijkstra(Vertex *start, Vertex *destination, int metricSelector) {
+        if (!start || !destination) return nullptr;
+        ArrayList<Waypoint*> frontier;
         HashTable<std::string> seen;
 
         Waypoint *first = new Waypoint(start);
-
+        first->partialCost = 0;
         frontier.append(first);
-        seen.insert(first->vertex->data);
 
-        Waypoint *result = nullptr;
-
-        while (frontier.size() != 0) {
-            result = frontier.removeLast();
-
-            if (result->vertex == destination) {
-                return result;
+        while (frontier.size() > 0) {
+            // find index of minimum partialCost
+            int minIdx = 0;
+            for (int i = 1; i < frontier.size(); i++) {
+                if (frontier[i]->partialCost < frontier[minIdx]->partialCost) minIdx = i;
             }
 
-            result->expand();
+            Waypoint *node = frontier[minIdx];
 
-            std::cout << "Expanding " << result->vertex->data << std::endl;
+            // remove minIdx safely by swapping with last and removing last
+            if (minIdx != frontier.size() - 1) {
+                Waypoint *tmp = frontier[minIdx];
+                frontier[minIdx] = frontier[frontier.size() - 1];
+                frontier[frontier.size() - 1] = tmp;
+            }
+            // now drop last
+            frontier.removeLast();
 
-            for (int i = 0; i < result->children.size(); i++) {
-                // Look at each child
-                if (!seen.search(result->children[i]->vertex->data)) {
-                    // If not in the seen list, let's add it
-                    std::cout << "Adding " << result->children[i]->vertex->data
-                              << std::endl;
-                    frontier.append(result->children[i]);
+            if (node->vertex == destination) return node;
 
+            seen.insert(node->vertex->data);
 
-                    // Sort the frontier....
-                    int j = frontier.size() - 1;
-                    while (j > 0 && frontier.data[j]->partialCost >
-                                        frontier.data[j - 1]->partialCost) {
+            // expand neighbors
+            for (int i = 0; i < node->vertex->edgeList.size(); i++) {
+                Edge *e = node->vertex->edgeList[i];
+                Vertex *nbr = e->to;
+                int metric = (metricSelector == 0) ? e->cost : e->time;
+                int newPartial = node->partialCost + metric;
 
-                        Waypoint *temp = frontier.data[j];
-                        frontier.data[j] = frontier.data[j - 1];
-                        frontier.data[j - 1] = temp;
-                        j--;
-                    }
-
-                    seen.insert(result->children[i]->vertex->data);
-                } else {
-                    // If it is in the seen list, we may have to do some work
-
-                    // First we will check if it is still in the frontier but
-                    // with a higher partial cost
-                    Waypoint *worsePath = nullptr;
-
-                    for (int k = 0; k < frontier.size(); k++) {
-                        if (frontier[k]->vertex->data ==
-                            result->children[i]->vertex->data) {
-                            if (frontier[k]->partialCost >
-                                result->children[i]->partialCost) {
-                                worsePath = frontier[k];
-                                // The same node was visited before,
-                                // but with a higher partial cost
-                                break;
-                            }
+                // Check if neighbor is in frontier with a higher cost => replace
+                bool inFrontier = false;
+                for (int j = 0; j < frontier.size(); j++) {
+                    if (frontier[j]->vertex->data == nbr->data) {
+                        inFrontier = true;
+                        if (newPartial < frontier[j]->partialCost) {
+                            Waypoint *better = new Waypoint(nbr);
+                            better->parent = node;
+                            better->partialCost = newPartial;
+                            better->lastTime = e->time;
+                            better->lastCost = e->cost;
+                            delete frontier[j];
+                            frontier[j] = better;
                         }
-                    }
-
-                    // If we had a worse node before, we need to change it.
-                    if (worsePath) {
-                        std::cout
-                            << "Found another way to get to "
-                            << result->children[i]->vertex->data << ". Was "
-                            << worsePath->partialCost << ", but now it is "
-                            << result->children[i]->partialCost << std::endl;
-
-                        // Make it so that the children of the worse waypoint
-                        // become our children
-                        for (int k = 0; k < frontier.size(); k++) {
-                            if (frontier[k]->parent->vertex->data ==
-                                result->children[i]->vertex->data) {
-                                frontier[k]->parent = result->children[i];
-                            }
-                        }
-
-                        // Replace the worse one with the better one
-                        for (int k = 0; k < frontier.size(); k++) {
-                            if (frontier[k]->vertex->data ==
-                                result->children[i]->vertex->data) {
-                                delete frontier[k];
-                                frontier[k] = result->children[i];
-                                break;
-                            }
-                        }
-
-                        // Sort the frontier because the replacement above
-                        // may have caused things to fall out of order
-                        for (int a = 1; a < frontier.size(); a++) {
-                            int b = a;
-                            while (b > 0 && frontier[b]->partialCost >
-                                                frontier[b - 1]->partialCost) {
-                                Waypoint *x = frontier[b];
-                                frontier[b] = frontier[b - 1];
-                                frontier[b - 1] = x;
-                                b--;
-                            }
-                        }
+                        break;
                     }
                 }
-            }
 
-            std::cout << std::endl << "Frontier" << std::endl;
-
-            for (int k = frontier.size() - 1; k >= 0; k--) {
-                std::cout << "(" << frontier[k]->vertex->data << ", "
-                          << frontier[k]->partialCost << ") ";
-                if (k > 0) {
-                    std::cout << ", ";
-                } else {
-                    std::cout << std::endl;
+                if (!inFrontier && !seen.search(nbr->data)) {
+                    Waypoint *child = new Waypoint(nbr);
+                    child->parent = node;
+                    child->partialCost = newPartial;
+                    child->lastTime = e->time;
+                    child->lastCost = e->cost;
+                    frontier.append(child);
                 }
             }
-            std::cout << std::endl;
         }
 
+        return nullptr;
+    }
+
+    // convenience wrappers
+    Waypoint* dijkstraCost(Vertex *start, Vertex *destination) {
+        return dijkstra(start, destination, 0);
+    }
+
+    Waypoint* dijkstraTime(Vertex *start, Vertex *destination) {
+        return dijkstra(start, destination, 1);
+    }
+
+    // BFS to minimize stops (levels)
+    Waypoint* bfsStops(Vertex *start, Vertex *destination) {
+        Queue<Waypoint*> frontier;
+        HashTable<std::string> seen;
+
+        Waypoint *first = new Waypoint(start);
+        first->partialCost = 0;
+        frontier.enqueue(first);
+        seen.insert(start->data);
+
+        while (!frontier.isEmpty()) {
+            Waypoint *node = frontier.dequeue();
+            if (node->vertex == destination) return node;
+
+            for (int i = 0; i < node->vertex->edgeList.size(); i++) {
+                Edge *e = node->vertex->edgeList[i];
+                Vertex *nbr = e->to;
+                if (!seen.search(nbr->data)) {
+                    Waypoint *child = new Waypoint(nbr);
+                    child->parent = node;
+                    child->partialCost = node->partialCost + 1; // one more stop
+                    child->lastTime = e->time;
+                    child->lastCost = e->cost;
+                    frontier.enqueue(child);
+                    seen.insert(nbr->data);
+                }
+            }
+        }
         return nullptr;
     }
 };
@@ -338,7 +283,6 @@ inline std::ostream &operator<<(std::ostream &os, const Graph &g) {
     for (int i = 0; i < g.vertices.size(); i++) {
         os << g.vertices[i]->edgeList << std::endl;
     }
-
     return os;
 }
 

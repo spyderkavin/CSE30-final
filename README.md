@@ -2,11 +2,13 @@ WHEN MAKING CHANGES USE A NEW BRANCH TO MAKE CHANGES AND MERGE TO MAIN BRANCH AF
 
 git checkout -b "new brancH name"
 
+git add .
+git commit -m "message here"
+git push
+IF GIT pUSH DOESNT WORK USE git push origin main
+
+
 merge to main in the github repo website https://github.com/spyderkavin/CSE30-final
-
-
-
-
 
 
 Instructions for adding steam plug

@@ -8,6 +8,65 @@
 using namespace std;
 using namespace bobcat;
 
+
+// ----------------------------------------------------
+// Data Structure Definition (Consolidated into .cpp)
+// ----------------------------------------------------
+///struct AlgorithmData {
+///    int id;
+///    double value;
+///    std::string category;
+///};
+
+// ----------------------------------------------------
+// Implementation of CSV Reading Utility (Optimization: Line-by-Line Read)
+// ----------------------------------------------------
+std::vector<AlgorithmData> read_csv(const std::string& filename) {
+    std::vector<AlgorithmData> records;
+    std::ifstream file(filename);
+
+    if (!file.is_open()) {
+        std::cerr << "Error: Could not open CSV file: " << filename << std::endl;
+        return records; 
+    }
+
+    std::string line;
+    // Optional Optimization: Skip the header row if present.
+    // std::getline(file, line); 
+
+    while (std::getline(file, line)) {
+        std::stringstream ss(line);
+        std::string cell;
+        AlgorithmData record;
+
+        // 1. ID (int) - Read and convert
+        if (std::getline(ss, cell, ',')) {
+            try { record.id = std::stoi(cell); } 
+            catch (...) { std::cerr << "ID parse error. Skipping line." << std::endl; continue; }
+        } else { continue; }
+
+        // 2. Value (double) - Read and convert
+        if (std::getline(ss, cell, ',')) {
+            try { record.value = std::stod(cell); } 
+            catch (...) { std::cerr << "Value parse error. Skipping line." << std::endl; continue; }
+        } else { continue; }
+
+        // 3. Category (string - reads until EOL or next comma)
+        if (std::getline(ss, cell)) { 
+             record.category = cell; 
+        }
+
+        records.push_back(record);
+    }
+    file.close(); // Optimization: Always close the file stream
+    return records;
+}
+
+
+
+
+
+
 ///////////////////////////////////////////////////////////////////////////////
 // CSV helpers using ArrayList (no std::vector)
 ///////////////////////////////////////////////////////////////////////////////
@@ -239,6 +298,12 @@ void Application::showStops() {
 ///////////////////////////////////////////////////////////////////////////////
 // Event handlers
 ///////////////////////////////////////////////////////////////////////////////
+
+
+
+
+
+
 void Application::handleBack(Widget *sender) {
     showMain();
 }

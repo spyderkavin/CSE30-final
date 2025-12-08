@@ -12,6 +12,13 @@
 #include "Graph.h"
 #include "ArrayList.h"
 
+struct AlgorithmData {
+    int id;
+    double value;
+    std::string category;
+};
+
+
 struct EdgeRec {
     int from;
     int to;
@@ -58,6 +65,9 @@ private:
     Graph g_price;
     ArrayList<EdgeRec> edges;
 
+    // Declaration of the CSV reading utility (Implementation is in Application.cpp)
+    std::vector<AlgorithmData> read_csv(const std::string& filename);
+
     // Init
     void initData();
     void initInterface();
@@ -80,6 +90,15 @@ private:
 
     // helper to create reversed list of names from Waypoint chain
     ArrayList<std::string> buildPathNames(Waypoint *path);
+
+    // Update the prototypes inside your Application class 
+    // Optimization: using const & to avoid copying large datasets
+    void algorithm_1(const std::vector<AlgorithmData>& data);
+    void algorithm_2(const std::vector<AlgorithmData>& data);
+    void algorithm_3(const std::vector<AlgorithmData>& data);
+
+    // New wrapper function to run the sequence
+    void run_all_algorithms();
 };
 
 #endif

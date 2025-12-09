@@ -8,6 +8,7 @@
 #include <bobcat_ui/group.h>
 #include <bobcat_ui/textbox.h>
 #include <FL/Fl_Scroll.H>
+#include <bobcat_ui/list_box.h>
 
 #include "Graph.h"
 #include "ArrayList.h"
@@ -49,9 +50,9 @@ private:
     bobcat::Button *btnStops;
 
     // Result pages widgets
-    Fl_Scroll *scrollCheapest;
-    Fl_Scroll *scrollFastest;
-    Fl_Scroll *scrollStops;
+    bobcat::ListBox *scrollCheapest;
+    bobcat::ListBox *scrollFastest;
+    bobcat::ListBox *scrollStops;
 
     bobcat::Button *backCheapest;
     bobcat::Button *backFastest;
@@ -65,8 +66,8 @@ private:
     Graph g_price;
     ArrayList<EdgeRec> edges;
 
-    // Declaration of the CSV reading utility (Implementation is in Application.cpp)
-    std::vector<AlgorithmData> read_csv(const std::string& filename);
+    // Declaration of the CSV reading utility - CHANGED TO ArrayList
+    ArrayList<AlgorithmData> read_csv(const std::string& filename);
 
     // Init
     void initData();
@@ -92,10 +93,10 @@ private:
     ArrayList<std::string> buildPathNames(Waypoint *path);
 
     // Update the prototypes inside your Application class 
-    // Optimization: using const & to avoid copying large datasets
-    void algorithm_1(const std::vector<AlgorithmData>& data);
-    void algorithm_2(const std::vector<AlgorithmData>& data);
-    void algorithm_3(const std::vector<AlgorithmData>& data);
+    // Optimization: using const & to avoid copying large datasets - CHANGED TO ArrayList
+    void algorithm_1(const ArrayList<AlgorithmData>& data);
+    void algorithm_2(const ArrayList<AlgorithmData>& data);
+    void algorithm_3(const ArrayList<AlgorithmData>& data);
 
     // New wrapper function to run the sequence
     void run_all_algorithms();

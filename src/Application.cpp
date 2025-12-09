@@ -8,21 +8,19 @@
 using namespace std;
 using namespace bobcat;
 
+// Temporary struct to hold all path data required for display
+struct PathMetrics {
+    string path_string;
+    int total_time;
+    int total_price;
+    int total_stops;
+};
 
 // ----------------------------------------------------
-// Data Structure Definition (Consolidated into .cpp)
+// Implementation of CSV Reading Utility
 // ----------------------------------------------------
-///struct AlgorithmData {
-///    int id;
-///    double value;
-///    std::string category;
-///};
-
-// ----------------------------------------------------
-// Implementation of CSV Reading Utility (Optimization: Line-by-Line Read)
-// ----------------------------------------------------
-std::vector<AlgorithmData> read_csv(const std::string& filename) {
-    std::vector<AlgorithmData> records;
+ArrayList<AlgorithmData> read_csv(const std::string& filename) {
+    ArrayList<AlgorithmData> records;
     std::ifstream file(filename);
 
     if (!file.is_open()) {
@@ -31,21 +29,19 @@ std::vector<AlgorithmData> read_csv(const std::string& filename) {
     }
 
     std::string line;
-    // Optional Optimization: Skip the header row if present.
-    // std::getline(file, line); 
 
     while (std::getline(file, line)) {
         std::stringstream ss(line);
         std::string cell;
         AlgorithmData record;
 
-        // 1. ID (int) - Read and convert
+        // 1. ID (int)
         if (std::getline(ss, cell, ',')) {
             try { record.id = std::stoi(cell); } 
             catch (...) { std::cerr << "ID parse error. Skipping line." << std::endl; continue; }
         } else { continue; }
 
-        // 2. Value (double) - Read and convert
+        // 2. Value (double)
         if (std::getline(ss, cell, ',')) {
             try { record.value = std::stod(cell); } 
             catch (...) { std::cerr << "Value parse error. Skipping line." << std::endl; continue; }
@@ -56,18 +52,21 @@ std::vector<AlgorithmData> read_csv(const std::string& filename) {
              record.category = cell; 
         }
 
-        records.push_back(record);
+        records.append(record);
     }
-    file.close(); // Optimization: Always close the file stream
+    file.close(); 
     return records;
 }
 
-
-
+// Implementations of dummy algorithm functions
+void Application::algorithm_1(const ArrayList<AlgorithmData>& data) {}
+void Application::algorithm_2(const ArrayList<AlgorithmData>& data) {}
+void Application::algorithm_3(const ArrayList<AlgorithmData>& data) {}
+void Application::run_all_algorithms() {}
 
 
 ///////////////////////////////////////////////////////////////////////////////
-// CSV helpers using ArrayList (no std::vector)
+// CSV helpers using ArrayList 
 ///////////////////////////////////////////////////////////////////////////////
 ArrayList<std::string> Application::loadVerticesCSV(const std::string &fn) {
     ArrayList<std::string> out;
@@ -121,15 +120,13 @@ ArrayList<EdgeRec> Application::loadEdgesCSV(const std::string &fn) {
 ///////////////////////////////////////////////////////////////////////////////
 void Application::initData() {
     // 1. Load Vertices
-    // Try both common filenames just in case
     names = loadVerticesCSV("/home/me/workspace/assignments/final-project/final-project-ex-1/assests/vertices.csv");
     if (names.size() == 0) {
-        names = loadVerticesCSV("/home/me/workspace/assignments/final-project/final-project-ex-1/assests/vertices.csv"); // check for typo version
+        names = loadVerticesCSV("/home/me/workspace/assignments/final-project/final-project-ex-1/assests/vertices.csv"); 
     }
 
     if (names.size() == 0) {
         cerr << "ERROR: Could not load vertices.csv (or it was empty)." << endl;
-        // Optionally add a single dummy node to prevent crashes, or just return.
         return; 
     } else {
         cerr << "Successfully loaded " << names.size() << " cities from CSV." << endl;
@@ -148,7 +145,6 @@ void Application::initData() {
     }
 
     // 4. Load Edges
-    // Format expected in CSV: fromIndex, toIndex, time, price
     edges = loadEdgesCSV("/home/me/workspace/assignments/final-project/final-project-ex-1/assests/edges.csv");
 
     if (edges.size() == 0) {
@@ -187,11 +183,8 @@ void Application::initInterface() {
     // Window
     window = new Window(100, 100, 460, 520, "Flight Planner (ArrayList-safe)");
 
-    // --------------------------
     // MAIN PAGE Group
-    // --------------------------
     mainPage = new Group(0, 0, 460, 520);
-
     start = new Dropdown(30, 40, 400, 30, "From");
     dest  = new Dropdown(30, 100, 400, 30, "To");
 
@@ -211,37 +204,31 @@ void Application::initInterface() {
 
     mainPage->end();
 
-    // --------------------------
     // CHEAPEST PAGE
-    // --------------------------
     cheapestPage = new Group(0, 0, 460, 520);
     backCheapest = new Button(30, 470, 120, 30, "Back");
     ON_CLICK(backCheapest, Application::handleBack);
-    scrollCheapest = new Fl_Scroll(30, 30, 400, 420, "Cheapest Results");
+    scrollCheapest = new ListBox(30, 30, 400, 420, "Cheapest Results");
     scrollCheapest->align(FL_ALIGN_TOP_LEFT);
     scrollCheapest->box(FL_THIN_UP_BOX);
     cheapestPage->hide();
     cheapestPage->end();
 
-    // --------------------------
     // FASTEST PAGE
-    // --------------------------
     fastestPage = new Group(0, 0, 460, 520);
     backFastest = new Button(30, 470, 120, 30, "Back");
     ON_CLICK(backFastest, Application::handleBack);
-    scrollFastest = new Fl_Scroll(30, 30, 400, 420, "Fastest Results");
+    scrollFastest = new ListBox(30, 30, 400, 420, "Fastest Results");
     scrollFastest->align(FL_ALIGN_TOP_LEFT);
     scrollFastest->box(FL_THIN_UP_BOX);
     fastestPage->hide();
     fastestPage->end();
 
-    // --------------------------
     // LEAST STOPS PAGE
-    // --------------------------
     stopsPage = new Group(0, 0, 460, 520);
     backStops = new Button(30, 470, 120, 30, "Back");
     ON_CLICK(backStops, Application::handleBack);
-    scrollStops = new Fl_Scroll(30, 30, 400, 420, "Fewest Stops");
+    scrollStops = new ListBox(30, 30, 400, 420, "Fewest Stops");
     scrollStops->align(FL_ALIGN_TOP_LEFT);
     scrollStops->box(FL_THIN_UP_BOX);
     stopsPage->hide();
@@ -292,16 +279,15 @@ void Application::showStops() {
 // Event handlers
 ///////////////////////////////////////////////////////////////////////////////
 
-
-
-
-
-
 void Application::handleBack(Widget *sender) {
     showMain();
 }
 
-// helper to build ordered path names (src -> dest)
+/**
+ * @brief Reverses the Waypoint path into an ordered list of city names.
+ * @param path The Waypoint (destination node).
+ * @return ArrayList<std::string> of city names (src -> dest).
+ */
 ArrayList<std::string> Application::buildPathNames(Waypoint *path) {
     ArrayList<std::string> tmp;
     ArrayList<std::string> out;
@@ -312,112 +298,181 @@ ArrayList<std::string> Application::buildPathNames(Waypoint *path) {
         t = t->parent;
     }
 
-    // reverse tmp into out (no std::reverse)
+    // reverse tmp into out
     for (int i = tmp.size() - 1; i >= 0; --i) {
         out.append(tmp[i]);
-        if (i == 0) break; // prevent i becoming negative (because i is signed)
+        if (i == 0) break;
     }
     return out;
+}
+
+/**
+ * @brief Calculates all three metrics (Time, Price, Stops) for a given path.
+ *
+ * This function is necessary because UCS is run on a graph with only ONE weight (Time OR Price), 
+ * but we need to display both, plus stops. It uses the global 'edges' list to look up the 
+ * missing metric for each segment.
+ * * @param path The final Waypoint (destination node) from a search.
+ * @return PathMetrics struct containing formatted string and all totals.
+ */
+PathMetrics calculateMetrics(Waypoint *path, const ArrayList<EdgeRec>& allEdges, const ArrayList<std::string>& cityNames) {
+    PathMetrics metrics = {"", 0, 0, 0};
+    
+    // 1. Get ordered list of city names
+    ArrayList<std::string> namesList;
+    ArrayList<int> indices;
+
+    Waypoint *t = path;
+    while (t != nullptr) {
+        namesList.prepend(t->vertex->data);
+        // Find the index of the city name in the global 'names' list
+        for (int i = 0; i < cityNames.size(); ++i) {
+            if (cityNames[i] == t->vertex->data) {
+                indices.prepend(i); // Prepend so indices are (src -> dest) order
+                break;
+            }
+        }
+        t = t->parent;
+    }
+
+    // 2. Build Path String and Calculate Total Metrics
+    metrics.path_string = namesList[0];
+    metrics.total_stops = namesList.size() - 2; // Stops = number of connections - 1, or cities - 2
+
+    for (int i = 0; i < namesList.size() - 1; ++i) {
+        int fromIdx = indices[i];
+        int toIdx = indices[i+1];
+        
+        // Find the corresponding EdgeRec in the global list for the actual metrics
+        int segment_time = 0;
+        int segment_price = 0;
+        bool found_edge = false;
+        
+        for (int j = 0; j < allEdges.size(); ++j) {
+            // Edges are undirected in the graph, so check both directions in the EdgeRec list
+            if ((allEdges[j].from == fromIdx && allEdges[j].to == toIdx) || 
+                (allEdges[j].from == toIdx && allEdges[j].to == fromIdx)) {
+                segment_time = allEdges[j].time;
+                segment_price = allEdges[j].price;
+                found_edge = true;
+                break;
+            }
+        }
+        
+        // If for some reason the edge wasn't found (shouldn't happen with correct data)
+        if (!found_edge) {
+            cerr << "WARNING: Metrics lookup failed for segment " << namesList[i] << " -> " << namesList[i+1] << endl;
+        }
+
+        metrics.total_time += segment_time;
+        metrics.total_price += segment_price;
+        metrics.path_string += " -> " + namesList[i+1];
+    }
+
+    return metrics;
 }
 
 void Application::handleCheapest(Widget *sender) {
     int s = start->value();
     int d = dest->value();
 
-    if (s < 0 || d < 0) {
-        showMain();
-        return;
-    }
-    if (s == d) {
+    if (s < 0 || d < 0 || s == d) {
         showCheapest();
-        scrollCheapest->add(new TextBox(30, 30, 380, 25, "Start and destination must differ."));
+        if (s == d) scrollCheapest->add("Start and destination must differ.");
         return;
     }
 
+    // Use UCS on the price graph
     Waypoint *path = g_price.ucs(cities_price[s], cities_price[d]);
 
     showCheapest();
 
     if (!path) {
-        scrollCheapest->add(new TextBox(30, 30, 380, 25, "No path found."));
+        scrollCheapest->add("No path found.");
         return;
     }
 
-    ArrayList<std::string> namesList = buildPathNames(path);
-    int y = 10;
-    for (int i = 0; i < namesList.size(); ++i) {
-        scrollCheapest->add(new TextBox(30, y, 380, 25, namesList[i]));
-        y += 35;
-    }
+    PathMetrics metrics = calculateMetrics(path, edges, names);
 
-    int totalPrice = path->partialCost;
-    scrollCheapest->add(new TextBox(30, y + 10, 380, 25, string("Total Price: ") + to_string(totalPrice)));
+    int y = 10;
+    // FIX APPLIED HERE
+    scrollCheapest->add("Route: " + metrics.path_string);
+    y += 35;
+    
+    // Display all metrics
+    scrollCheapest->add("Total Price (Cheapest): $" + to_string(metrics.total_price));
+    y += 35;
+    scrollCheapest->add("Total Time: " + to_string(metrics.total_time) + " hours");
+    y += 35;
+    scrollCheapest->add("Total Stops: " + to_string(metrics.total_stops));
 }
 
 void Application::handleFastest(Widget *sender) {
     int s = start->value();
     int d = dest->value();
 
-    if (s < 0 || d < 0) {
-        showMain();
-        return;
-    }
-    if (s == d) {
+    if (s < 0 || d < 0 || s == d) {
         showFastest();
-        scrollFastest->add(new TextBox(30, 30, 380, 25, "Start and destination must differ."));
+        if (s == d) scrollFastest->add("Start and destination must differ.");
         return;
     }
 
+    // Use UCS on the time graph
     Waypoint *path = g_time.ucs(cities_time[s], cities_time[d]);
 
     showFastest();
 
     if (!path) {
-        scrollFastest->add(new TextBox(30, 30, 380, 25, "No path found."));
+        scrollFastest->add("No path found.");
         return;
     }
 
-    ArrayList<std::string> namesList = buildPathNames(path);
-    int y = 10;
-    for (int i = 0; i < namesList.size(); ++i) {
-        scrollFastest->add(new TextBox(30, y, 380, 25, namesList[i]));
-        y += 35;
-    }
+    PathMetrics metrics = calculateMetrics(path, edges, names);
 
-    int totalTime = path->partialCost;
-    scrollFastest->add(new TextBox(30, y + 10, 380, 25, string("Total Time: ") + to_string(totalTime)));
+    int y = 10;
+    // FIX APPLIED HERE
+    scrollFastest->add("Route: " + metrics.path_string);
+    y += 35;
+    
+    // Display all metrics
+    scrollFastest->add("Total Price: $" + to_string(metrics.total_price));
+    y += 35;
+    scrollFastest->add("Total Time (Fastest): " + to_string(metrics.total_time) + " hours");
+    y += 35;
+    scrollFastest->add("Total Stops: " + to_string(metrics.total_stops));
 }
 
 void Application::handleStops(Widget *sender) {
     int s = start->value();
     int d = dest->value();
 
-    if (s < 0 || d < 0) {
-        showMain();
-        return;
-    }
-    if (s == d) {
+    if (s < 0 || d < 0 || s == d) {
         showStops();
-        scrollStops->add(new TextBox(30, 30, 380, 25, "Start and destination must differ."));
+        if (s == d) scrollStops->add("Start and destination must differ.");
         return;
     }
 
+    // Use BFS on the time graph (weight 1 for all edges for path length)
     Waypoint *path = g_time.bfs(cities_time[s], cities_time[d]);
 
     showStops();
 
     if (!path) {
-        scrollStops->add(new TextBox(30, 30, 380, 25, "No path found."));
+        scrollStops->add("No path found.");
         return;
     }
 
-    ArrayList<std::string> namesList = buildPathNames(path);
-    int y = 10;
-    for (int i = 0; i < namesList.size(); ++i) {
-        scrollStops->add(new TextBox(30, y, 380, 25, namesList[i]));
-        y += 35;
-    }
+    PathMetrics metrics = calculateMetrics(path, edges, names);
 
-    int stops = namesList.size() - 1;
-    scrollStops->add(new TextBox(30, y + 10, 380, 25, string("Stops: ") + to_string(stops)));
+    int y = 10;
+    // FIX APPLIED HERE
+    scrollStops->add("Route: " + metrics.path_string);
+    y += 35;
+    
+    // Display all metrics
+    scrollStops->add("Total Price: $" + to_string(metrics.total_price));
+    y += 35;
+    scrollStops->add("Total Time: " + to_string(metrics.total_time) + " hours");
+    y += 35;
+    scrollStops->add("Total Stops (Fewest): " + to_string(metrics.total_stops));
 }

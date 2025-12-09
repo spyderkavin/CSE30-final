@@ -122,9 +122,9 @@ ArrayList<EdgeRec> Application::loadEdgesCSV(const std::string &fn) {
 void Application::initData() {
     // 1. Load Vertices
     // Try both common filenames just in case
-    names = loadVerticesCSV("vertices.csv");
+    names = loadVerticesCSV("/home/me/workspace/assignments/final-project/final-project-ex-1/assests/vertices.csv");
     if (names.size() == 0) {
-        names = loadVerticesCSV("verticles.csv"); // check for typo version
+        names = loadVerticesCSV("/home/me/workspace/assignments/final-project/final-project-ex-1/assests/vertices.csv"); // check for typo version
     }
 
     if (names.size() == 0) {
@@ -149,7 +149,7 @@ void Application::initData() {
 
     // 4. Load Edges
     // Format expected in CSV: fromIndex, toIndex, time, price
-    edges = loadEdgesCSV("edges.csv");
+    edges = loadEdgesCSV("/home/me/workspace/assignments/final-project/final-project-ex-1/assests/edges.csv");
 
     if (edges.size() == 0) {
         cerr << "ERROR: Could not load edges.csv (or it was empty)." << endl;

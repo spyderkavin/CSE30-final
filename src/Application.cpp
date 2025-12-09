@@ -117,65 +117,59 @@ ArrayList<EdgeRec> Application::loadEdgesCSV(const std::string &fn) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// initData - build graphs (time & price). If CSVs not found, fallback to hardcode
+// initData - build graphs (time & price) from CSV files
 ///////////////////////////////////////////////////////////////////////////////
 void Application::initData() {
-    // Try both common filenames (vertices.csv or verticles.csv)
+    // 1. Load Vertices
+    // Try both common filenames just in case
     names = loadVerticesCSV("vertices.csv");
-    if (names.size() == 0) names = loadVerticesCSV("verticles.csv");
-
     if (names.size() == 0) {
-        // fallback (professor sample)
-        names.append("San Francisco");
-        names.append("New York");
-        names.append("Rio De Janeiro");
-        names.append("Paris");
-        names.append("Johannesburg");
-        names.append("Moscow");
-        names.append("Sydney");
-        names.append("Tokyo");
-        names.append("Beijing");
+        names = loadVerticesCSV("verticles.csv"); // check for typo version
     }
 
-    // create separate Vertex objects for time graph and price graph
+    if (names.size() == 0) {
+        cerr << "ERROR: Could not load vertices.csv (or it was empty)." << endl;
+        // Optionally add a single dummy node to prevent crashes, or just return.
+        return; 
+    } else {
+        cerr << "Successfully loaded " << names.size() << " cities from CSV." << endl;
+    }
+
+    // 2. Create separate Vertex objects for time graph and price graph
     for (int i = 0; i < names.size(); ++i) {
         cities_time.append(new Vertex(names[i]));
         cities_price.append(new Vertex(names[i]));
     }
 
-    // add vertices to graphs
+    // 3. Add vertices to graphs
     for (int i = 0; i < cities_time.size(); ++i) {
         g_time.addVertex(cities_time[i]);
         g_price.addVertex(cities_price[i]);
     }
 
-    // Load edges.csv (format: fromIndex,toIndex,time,price)
+    // 4. Load Edges
+    // Format expected in CSV: fromIndex, toIndex, time, price
     edges = loadEdgesCSV("edges.csv");
+
     if (edges.size() == 0) {
-        // fallback edges (professor sample)
-        edges.append(EdgeRec(0,1,6,450));
-        edges.append(EdgeRec(1,2,13,900));
-        edges.append(EdgeRec(1,3,7,550));
-        edges.append(EdgeRec(1,4,14,1000));
-        edges.append(EdgeRec(1,5,15,1100));
-        edges.append(EdgeRec(1,6,40,3100));
-        edges.append(EdgeRec(2,3,11,750));
-        edges.append(EdgeRec(2,8,18,1300));
-        edges.append(EdgeRec(3,6,17,1200));
-        edges.append(EdgeRec(4,7,16,1180));
-        edges.append(EdgeRec(4,6,11,720));
-        edges.append(EdgeRec(6,7,10,700));
-        edges.append(EdgeRec(6,8,3,250));
-        edges.append(EdgeRec(8,5,8,580));
+        cerr << "ERROR: Could not load edges.csv (or it was empty)." << endl;
+    } else {
+        cerr << "Successfully loaded " << edges.size() << " edges from CSV." << endl;
     }
 
-    // Add edges to time and price graphs (validate indices)
+    // 5. Add edges to time and price graphs (validate indices)
     for (int i = 0; i < edges.size(); ++i) {
         EdgeRec r = edges[i];
-        if (r.from < 0 || r.to < 0) continue;
-        if (r.from >= cities_time.size() || r.to >= cities_time.size()) continue;
 
-        // add undirected edges to both graphs using appropriate weight
+        // Bounds check to ensure CSV indices match loaded vertices
+        if (r.from < 0 || r.to < 0) continue;
+        if (r.from >= cities_time.size() || r.to >= cities_time.size()) {
+            cerr << "WARNING: Skipping edge with invalid index: " 
+                 << r.from << "->" << r.to << endl;
+            continue;
+        }
+
+        // Add undirected edges to both graphs using appropriate weight
         g_time.addEdge(cities_time[r.from], cities_time[r.to], r.time);
         g_price.addEdge(cities_price[r.from], cities_price[r.to], r.price);
     }

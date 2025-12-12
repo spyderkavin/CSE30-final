@@ -1,3 +1,8 @@
+Code runs when you do a make run, but not run button idk why
+
+
+
+
 WHEN MAKING CHANGES USE A NEW BRANCH TO MAKE CHANGES AND MERGE TO MAIN BRANCH AFTER CANGES WORK FOR WVWEYO
 
 git checkout -b "new brancH name"
